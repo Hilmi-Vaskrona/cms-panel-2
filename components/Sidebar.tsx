@@ -16,19 +16,24 @@ import {
 } from "lucide-react";
 
 const menuItems = [
-  { label: "Dashboard", icon: LayoutDashboard, href: "/dashboard" },
-  { label: "About", icon: Info, href: "/about" },
-  { label: "Program", icon: BookOpen, href: "/program" },
-  { label: "Galeri", icon: GalleryVertical, href: "/galeri" },
-  { label: "Berita", icon: Newspaper, href: "/berita" },
-  { label: "Kontak", icon: Phone, href: "/kontak" },
-  { label: "Settings", icon: Settings, href: "/settings" },
-  { label: "Users", icon: UserCog, href: "/users" },
+  { label: "Dashboard", icon: LayoutDashboard, href: "/dashboard", roles: ["super_admin", "admin", "teacher", "user"] },
+  { label: "About", icon: Info, href: "/about", roles: ["super_admin", "admin"] },
+  { label: "Program", icon: BookOpen, href: "/program", roles: ["super_admin", "admin"] },
+  { label: "Galeri", icon: GalleryVertical, href: "/galeri", roles: ["super_admin", "admin", "teacher", "user"] },
+  { label: "Berita", icon: Newspaper, href: "/berita", roles: ["super_admin", "admin", "teacher"] },
+  { label: "Kontak", icon: Phone, href: "/kontak", roles: ["super_admin", "admin"] },
+  { label: "Settings", icon: Settings, href: "/settings", roles: ["super_admin"] },
+  { label: "Users", icon: UserCog, href: "/users", roles: ["super_admin"] },
 ];
 
 export default function Sidebar() {
   const pathname = usePathname();
   const { user, logout } = useAuth();
+
+  const filteredMenuItems = menuItems.filter(item => {
+    if (!user) return false;
+    return item.roles.includes(user.role);
+  });
 
   return (
     <aside className="fixed left-0 top-0 h-screen w-64 bg-sidebar z-40 flex flex-col shadow-sidebar">
@@ -40,9 +45,9 @@ export default function Sidebar() {
       </div>
 
       <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-0.5">
-        {menuItems.map((item) => {
+        {filteredMenuItems.map((item) => {
           const Icon = item.icon;
-          const isActive = pathname === item.href;
+          const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
 
           return (
             <Link

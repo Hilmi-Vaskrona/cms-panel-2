@@ -6,20 +6,24 @@ import PageHeader from "@/components/PageHeader";
 import Card from "@/components/Card";
 import Button from "@/components/Button";
 import { api } from "@/lib/api";
+import { resolveImageUrl } from "@/lib/utils";
 import type { GalleryItem, UploadResponse } from "@/lib/types";
 import { Plus, Trash2, Upload, ImageIcon } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
 
 export default function GaleriPage() {
   const [items, setItems] = useState<GalleryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const { isAdmin } = useAuth();
 
   async function fetchData() {
     try {
       const data = await api.get<GalleryItem[]>("/gallery");
       setItems(data);
     } catch {
+      // Ignore
     } finally {
       setLoading(false);
     }
@@ -37,6 +41,7 @@ export default function GaleriPage() {
       await api.post<GalleryItem>("/gallery", { image_url: uploaded.path });
       await fetchData();
     } catch {
+      // Ignore
     } finally {
       setUploading(false);
     }
@@ -55,23 +60,25 @@ export default function GaleriPage() {
         title="Galeri"
         description="Manage gallery images"
         action={
-          <div>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleUpload(file);
-                e.target.value = "";
-              }}
-            />
-            <Button onClick={() => fileRef.current?.click()} disabled={uploading}>
-              <Upload size={16} />
-              {uploading ? "Uploading..." : "Upload Image"}
-            </Button>
-          </div>
+          isAdmin && (
+            <div>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) handleUpload(file);
+                  e.target.value = "";
+                }}
+              />
+              <Button onClick={() => fileRef.current?.click()} disabled={uploading}>
+                <Upload size={16} />
+                {uploading ? "Uploading..." : "Upload Image"}
+              </Button>
+            </div>
+          )
         }
       />
 
@@ -89,7 +96,7 @@ export default function GaleriPage() {
       ) : items.length === 0 ? (
         <div className="text-center py-20">
           <ImageIcon size={48} className="mx-auto text-text-muted/50 mb-4" />
-          <p className="text-text-secondary">No images yet. Upload your first image.</p>
+          <p className="text-text-secondary">No images yet.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -97,7 +104,7 @@ export default function GaleriPage() {
             <Card key={item.id} className="overflow-hidden group hover:shadow-lg transition-all duration-200">
               <div className="aspect-video bg-surface relative overflow-hidden">
                 <img
-                  src={item.image_url}
+                  src={resolveImageUrl(item.image_url)}
                   alt="Gallery"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   onError={(e) => {
@@ -105,12 +112,14 @@ export default function GaleriPage() {
                     (e.target as HTMLImageElement).classList.add("hidden");
                   }}
                 />
-                <button
-                  onClick={() => handleDelete(item.id)}
-                  className="absolute top-2 right-2 p-2 bg-white/80 backdrop-blur-sm rounded-xl opacity-0 group-hover:opacity-100 transition-all duration-200 hover:bg-white shadow-sm"
-                >
-                  <Trash2 size={14} className="text-danger" />
-                </button>
+                {isAdmin && (
+                  <button
+                    onClick={() => handleDelete(item.id)}
+                    className="absolute z-10 top-2 right-2 p-2 bg-white/80 backdrop-blur-sm rounded-xl opacity-0 group-hover:opacity-100 transition-all duration-200 hover:bg-white shadow-sm"
+                  >
+                    <Trash2 size={14} className="text-danger" />
+                  </button>
+                )}
               </div>
               <div className="p-4">
                 <p className="text-xs text-text-secondary">

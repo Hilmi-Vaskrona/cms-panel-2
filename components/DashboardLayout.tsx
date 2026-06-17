@@ -1,21 +1,40 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import Sidebar from "./Sidebar";
 import Navbar from "./Navbar";
+
+const routeRoles: Record<string, string[]> = {
+  "/dashboard": ["super_admin", "admin", "teacher", "user"],
+  "/about": ["super_admin", "admin"],
+  "/program": ["super_admin", "admin"],
+  "/galeri": ["super_admin", "admin", "teacher", "user"],
+  "/berita": ["super_admin", "admin", "teacher"],
+  "/kontak": ["super_admin", "admin"],
+  "/settings": ["super_admin"],
+  "/users": ["super_admin"],
+};
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { user, loading } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     if (!loading && !user) {
       router.push("/login");
+    } else if (user) {
+      const basePath = "/" + pathname.split("/")[1];
+      const allowedRoles = routeRoles[basePath];
+
+      if (allowedRoles && !allowedRoles.includes(user.role)) {
+        router.push("/dashboard"); // Redirect unauthorized access to dashboard
+      }
     }
-  }, [user, loading, router]);
+  }, [user, loading, router, pathname]);
 
   if (loading) {
     return (

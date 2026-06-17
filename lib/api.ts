@@ -42,7 +42,8 @@ async function request<T>(
     throw new ApiError(error.message || "Request failed", res.status);
   }
 
-  return res.json();
+  const text = await res.text();
+  return text ? JSON.parse(text) : {};
 }
 
 export const api = {
