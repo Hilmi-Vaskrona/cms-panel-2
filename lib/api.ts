@@ -13,6 +13,17 @@ function getToken(): string | null {
   return localStorage.getItem("access_token");
 }
 
+/** Hapus sesi dan redirect ke login (dipanggil saat token expired/invalid) */
+function handleUnauthorized() {
+  if (typeof window === "undefined") return;
+  localStorage.removeItem("access_token");
+  localStorage.removeItem("user");
+  // Hanya redirect jika belum di halaman login
+  if (!window.location.pathname.startsWith("/login")) {
+    window.location.href = "/login";
+  }
+}
+
 async function request<T>(
   endpoint: string,
   options: RequestInit = {}
@@ -37,13 +48,19 @@ async function request<T>(
     headers,
   });
 
+  // Token expired atau tidak valid → redirect ke login
+  if (res.status === 401) {
+    handleUnauthorized();
+    throw new ApiError("Sesi telah berakhir. Silakan login ulang.", 401);
+  }
+
   if (!res.ok) {
-    const error = await res.json().catch(() => ({ message: "Request failed" }));
-    throw new ApiError(error.message || "Request failed", res.status);
+    const error = await res.json().catch(() => ({ message: "Request gagal" }));
+    throw new ApiError(error.message || "Request gagal", res.status);
   }
 
   const text = await res.text();
-  return text ? JSON.parse(text) : {};
+  return (text ? JSON.parse(text) : {}) as T;
 }
 
 export const api = {
